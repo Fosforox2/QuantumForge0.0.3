@@ -23,13 +23,36 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
   const supabase = createClient()
   const router = useRouter()
 
+  useEffect(() => {
+    const fetchFreshData = async () => {
+      try {
+        const [spaceshipResult, resourcesResult] = await Promise.all([
+          supabase.from("spaceships").select("*").eq("user_id", initialSpaceship.user_id).single(),
+          supabase.from("resources").select("*").eq("user_id", initialSpaceship.user_id).single(),
+        ])
+
+        if (spaceshipResult.data) {
+          console.log("[v0] Fresh spaceship data:", spaceshipResult.data)
+          setSpaceship(spaceshipResult.data)
+        }
+        if (resourcesResult.data) {
+          setResources(resourcesResult.data)
+        }
+      } catch (error) {
+        console.error("[v0] Error fetching fresh data:", error)
+      }
+    }
+
+    fetchFreshData()
+  }, [initialSpaceship.user_id, supabase])
+
   // Calculate mission stats based on ship level
   const getMissionStats = (level: number) => {
-    const baseDuration = 10 // 60 seconds base
-    const baseReward = 500
+    const baseDuration = 60 // 60 seconds base
+    const baseReward = 10
 
     return {
-      duration: Math.max(5, baseDuration - level * 5), // Faster missions at higher levels
+      duration: Math.max(30, baseDuration - level * 5), // Faster missions at higher levels
       rewards: {
         crystal: baseReward * level,
         metal: baseReward * level,
@@ -47,7 +70,6 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
     energy: 30 * spaceship?.level,
   }
 
-  // Check mission status
   useEffect(() => {
     const checkMissionStatus = () => {
       if (spaceship?.is_on_mission && spaceship?.mission_end_time) {
@@ -55,10 +77,13 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
         const now = Date.now()
         const remaining = Math.max(0, endTime - now)
 
+        console.log("[v0] Mission check - End time:", new Date(endTime), "Now:", new Date(now), "Remaining:", remaining)
+
         setTimeRemaining(remaining)
 
         // Check if mission is complete (end time has passed)
         if (remaining === 0) {
+          console.log("[v0] Mission complete! Ready to claim rewards")
           setIsMissionComplete(true)
         } else {
           setIsMissionComplete(false)
@@ -83,6 +108,8 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
     try {
       const now = new Date()
       const endTime = new Date(now.getTime() + stats.duration * 1000)
+
+      console.log("[v0] Starting mission - Duration:", stats.duration, "End time:", endTime)
 
       const { error } = await supabase
         .from("spaceships")
@@ -112,6 +139,8 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
   const claimRewards = async () => {
     setIsLoading(true)
     try {
+      console.log("[v0] Claiming rewards:", stats.rewards)
+
       // Add resources
       const { error: resourceError } = await supabase
         .from("resources")
@@ -138,21 +167,26 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
       if (shipError) throw shipError
 
+      const newResources = {
+        ...resources,
+        crystal: resources.crystal + stats.rewards.crystal,
+        metal: resources.metal + stats.rewards.metal,
+        energy: resources.energy + stats.rewards.energy,
+        plasma: resources.plasma + stats.rewards.plasma,
+        dark_matter: resources.dark_matter + stats.rewards.dark_matter,
+      }
+
       setSpaceship({
         ...spaceship,
         is_on_mission: false,
         mission_start_time: null,
         mission_end_time: null,
       })
-      setResources({
-        crystal: resources.crystal + stats.rewards.crystal,
-        metal: resources.metal + stats.rewards.metal,
-        energy: resources.energy + stats.rewards.energy,
-        plasma: resources.plasma + stats.rewards.plasma,
-        dark_matter: resources.dark_matter + stats.rewards.dark_matter,
-      })
+      setResources(newResources)
       setIsMissionComplete(false)
       setTimeRemaining(null)
+
+      console.log("[v0] Rewards claimed successfully! New resources:", newResources)
     } catch (error) {
       console.error("[v0] Error claiming rewards:", error)
     } finally {
