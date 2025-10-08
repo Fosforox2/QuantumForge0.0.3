@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
-import { Rocket, ArrowUp, Clock, CheckCircle2 } from "lucide-react"
+import { Rocket, ArrowUp, Clock, CheckCircle2, Gift } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { useRouter } from "next/navigation"
 
@@ -18,6 +18,7 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
   const [spaceship, setSpaceship] = useState(initialSpaceship)
   const [resources, setResources] = useState(initialResources)
   const [timeRemaining, setTimeRemaining] = useState<number | null>(null)
+  const [isMissionComplete, setIsMissionComplete] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const supabase = createClient()
   const router = useRouter()
@@ -25,10 +26,10 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
   // Calculate mission stats based on ship level
   const getMissionStats = (level: number) => {
     const baseDuration = 10 // 60 seconds base
-    const baseReward = 500
+    const baseReward = 5000
 
     return {
-      duration: Math.max(30, baseDuration - level * 5), // Faster missions at higher levels
+      duration: Math.max(5, baseDuration - level * 5), // Faster missions at higher levels
       rewards: {
         crystal: baseReward * level,
         metal: baseReward * level,
@@ -48,23 +49,33 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
   // Check mission status
   useEffect(() => {
-    if (spaceship?.is_on_mission && spaceship?.mission_end_time) {
-      const endTime = new Date(spaceship.mission_end_time).getTime()
-
-      const interval = setInterval(() => {
+    const checkMissionStatus = () => {
+      if (spaceship?.is_on_mission && spaceship?.mission_end_time) {
+        const endTime = new Date(spaceship.mission_end_time).getTime()
         const now = Date.now()
         const remaining = Math.max(0, endTime - now)
 
         setTimeRemaining(remaining)
 
+        // Check if mission is complete (end time has passed)
         if (remaining === 0) {
-          clearInterval(interval)
-          completeMission()
+          setIsMissionComplete(true)
+        } else {
+          setIsMissionComplete(false)
         }
-      }, 1000)
-
-      return () => clearInterval(interval)
+      } else {
+        setTimeRemaining(null)
+        setIsMissionComplete(false)
+      }
     }
+
+    // Check immediately on mount
+    checkMissionStatus()
+
+    // Then check every second
+    const interval = setInterval(checkMissionStatus, 1000)
+
+    return () => clearInterval(interval)
   }, [spaceship])
 
   const startMission = async () => {
@@ -90,6 +101,7 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
         mission_start_time: now.toISOString(),
         mission_end_time: endTime.toISOString(),
       })
+      setIsMissionComplete(false)
     } catch (error) {
       console.error("[v0] Error starting mission:", error)
     } finally {
@@ -97,20 +109,9 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
     }
   }
 
-  const completeMission = async () => {
+  const claimRewards = async () => {
+    setIsLoading(true)
     try {
-      // Update spaceship status
-      const { error: shipError } = await supabase
-        .from("spaceships")
-        .update({
-          is_on_mission: false,
-          mission_start_time: null,
-          mission_end_time: null,
-        })
-        .eq("user_id", spaceship.user_id)
-
-      if (shipError) throw shipError
-
       // Add resources
       const { error: resourceError } = await supabase
         .from("resources")
@@ -125,10 +126,37 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
       if (resourceError) throw resourceError
 
-      // Refresh page to show updated data
-      router.refresh()
+      // Update spaceship status
+      const { error: shipError } = await supabase
+        .from("spaceships")
+        .update({
+          is_on_mission: false,
+          mission_start_time: null,
+          mission_end_time: null,
+        })
+        .eq("user_id", spaceship.user_id)
+
+      if (shipError) throw shipError
+
+      setSpaceship({
+        ...spaceship,
+        is_on_mission: false,
+        mission_start_time: null,
+        mission_end_time: null,
+      })
+      setResources({
+        crystal: resources.crystal + stats.rewards.crystal,
+        metal: resources.metal + stats.rewards.metal,
+        energy: resources.energy + stats.rewards.energy,
+        plasma: resources.plasma + stats.rewards.plasma,
+        dark_matter: resources.dark_matter + stats.rewards.dark_matter,
+      })
+      setIsMissionComplete(false)
+      setTimeRemaining(null)
     } catch (error) {
-      console.error("[v0] Error completing mission:", error)
+      console.error("[v0] Error claiming rewards:", error)
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -165,7 +193,6 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
       if (shipError) throw shipError
 
-      // Refresh page
       router.refresh()
     } catch (error) {
       console.error("[v0] Error upgrading ship:", error)
@@ -208,7 +235,7 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Mission Status */}
-          {spaceship?.is_on_mission ? (
+          {spaceship?.is_on_mission && !isMissionComplete ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-400">Mission in progress</span>
@@ -224,6 +251,21 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
                 <Clock className="w-4 h-4" />
                 Collecting resources...
               </div>
+            </div>
+          ) : isMissionComplete ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-sm text-green-400">
+                <Gift className="w-4 h-4" />
+                Mission complete! Rewards ready to claim
+              </div>
+              <Button
+                onClick={claimRewards}
+                disabled={isLoading}
+                className="w-full bg-green-600 hover:bg-green-500 animate-pulse"
+              >
+                <Gift className="mr-2 h-4 w-4" />
+                Claim Rewards
+              </Button>
             </div>
           ) : (
             <div className="space-y-3">
