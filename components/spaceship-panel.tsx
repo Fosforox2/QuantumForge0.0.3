@@ -70,7 +70,7 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
   // Calculate mission stats based on ship level
   const getMissionStats = (level: number) => {
     const baseDuration = 20 // 20 seconds base
-    const baseReward = 500
+    const baseReward = 250
 
     return {
       duration: Math.max(5, baseDuration - level * 5), // Faster missions at higher levels
@@ -207,6 +207,8 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
       setTimeRemaining(null)
 
       console.log("[v0] Rewards claimed successfully! New resources:", newResources)
+      router.refresh()
+
     } catch (error) {
       console.error("[v0] Error claiming rewards:", error)
     } finally {
