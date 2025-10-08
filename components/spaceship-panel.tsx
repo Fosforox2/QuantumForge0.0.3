@@ -25,11 +25,11 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
   // Calculate mission stats based on ship level
   const getMissionStats = (level: number) => {
-    const baseDuration = 60 // 60 seconds base
-    const baseReward = 10
+    const baseDuration = 10 // 60 seconds base
+    const baseReward = 500
 
     return {
-      duration: Math.max(30, baseDuration - level * 5), // Faster missions at higher levels
+      duration: Math.max(5, baseDuration - level * 5), // Faster missions at higher levels
       rewards: {
         crystal: baseReward * level,
         metal: baseReward * level,
