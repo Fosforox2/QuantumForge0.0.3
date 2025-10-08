@@ -84,7 +84,6 @@ export function MarketplacePanel() {
       } = await supabase.auth.getUser()
       if (!user) return
 
-      // Deduct crystal from buyer
       const { error: buyerError } = await supabase
         .from("resources")
         .update({
@@ -94,7 +93,6 @@ export function MarketplacePanel() {
 
       if (buyerError) throw buyerError
 
-      // Add crystal to seller
       const { data: sellerResources } = await supabase
         .from("resources")
         .select("crystal")
@@ -110,7 +108,6 @@ export function MarketplacePanel() {
           .eq("user_id", listing.seller_id)
       }
 
-      // Add item to buyer's inventory
       const { error: inventoryError } = await supabase.from("user_inventory").insert({
         user_id: user.id,
         loot_item_id: listing.loot_item_id,
@@ -119,7 +116,6 @@ export function MarketplacePanel() {
 
       if (inventoryError) throw inventoryError
 
-      // Mark listing as inactive
       const { error: listingError } = await supabase
         .from("marketplace_listings")
         .update({ is_active: false })
@@ -147,7 +143,6 @@ export function MarketplacePanel() {
       } = await supabase.auth.getUser()
       if (!user) return
 
-      // Create listing
       const { error: listingError } = await supabase.from("marketplace_listings").insert({
         seller_id: user.id,
         loot_item_id: inventoryItem.loot_item_id,
@@ -157,12 +152,10 @@ export function MarketplacePanel() {
 
       if (listingError) throw listingError
 
-      // Remove from inventory
       const { error: inventoryError } = await supabase.from("user_inventory").delete().eq("id", inventoryItem.id)
 
       if (inventoryError) throw inventoryError
 
-      // Reload data
       await loadData()
     } catch (error) {
       console.error("[v0] Error listing item:", error)
@@ -179,7 +172,6 @@ export function MarketplacePanel() {
       } = await supabase.auth.getUser()
       if (!user) return
 
-      // Mark listing as inactive
       const { error: listingError } = await supabase
         .from("marketplace_listings")
         .update({ is_active: false })
@@ -187,7 +179,6 @@ export function MarketplacePanel() {
 
       if (listingError) throw listingError
 
-      // Return item to inventory
       const { error: inventoryError } = await supabase.from("user_inventory").insert({
         user_id: user.id,
         loot_item_id: lootItemId,
@@ -196,7 +187,6 @@ export function MarketplacePanel() {
 
       if (inventoryError) throw inventoryError
 
-      // Reload data
       await loadData()
     } catch (error) {
       console.error("[v0] Error canceling listing:", error)

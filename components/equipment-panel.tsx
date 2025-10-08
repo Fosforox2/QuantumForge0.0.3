@@ -49,7 +49,6 @@ export function EquipmentPanel({ equipment: initialEquipment, resources: initial
 
     setIsLoading(true)
     try {
-      // Deduct resources
       const { error: resourceError } = await supabase
         .from("resources")
         .update({
@@ -61,7 +60,6 @@ export function EquipmentPanel({ equipment: initialEquipment, resources: initial
 
       if (resourceError) throw resourceError
 
-      // Calculate new stats
       const newLevel = equipment[`${type}_level`] + 1
       const updateData: any = {
         [`${type}_level`]: newLevel,
@@ -76,12 +74,10 @@ export function EquipmentPanel({ equipment: initialEquipment, resources: initial
         updateData.boots_speed = 5 + newLevel * 2
       }
 
-      // Upgrade equipment
       const { error: equipError } = await supabase.from("equipment").update(updateData).eq("user_id", equipment.user_id)
 
       if (equipError) throw equipError
 
-      // Refresh page
       router.refresh()
     } catch (error) {
       console.error("[v0] Error upgrading equipment:", error)

@@ -67,13 +67,12 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
     fetchFreshData()
   }, [initialSpaceship.user_id, supabase])
 
-  // Calculate mission stats based on ship level
   const getMissionStats = (level: number) => {
     const baseDuration = 20 // 20 seconds base
     const baseReward = 250
 
     return {
-      duration: Math.max(5, baseDuration - level * 5), // Faster missions at higher levels
+      duration: Math.max(5, baseDuration - level * 5), 
       rewards: {
         crystal: baseReward * level,
         metal: baseReward * level,
@@ -114,10 +113,8 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
       }
     }
 
-    // Check immediately on mount
     checkMissionStatus()
 
-    // Then check every second
     const interval = setInterval(checkMissionStatus, 1000)
 
     return () => clearInterval(interval)
@@ -227,7 +224,6 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
     setIsLoading(true)
     try {
-      // Deduct resources
       const { error: resourceError } = await supabase
         .from("resources")
         .update({
@@ -239,7 +235,6 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
       if (resourceError) throw resourceError
 
-      // Upgrade ship
       const { error: shipError } = await supabase
         .from("spaceships")
         .update({
