@@ -25,11 +25,11 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
   // Calculate mission stats based on ship level
   const getMissionStats = (level: number) => {
-    const baseDuration = 10 // 60 seconds base
-    const baseReward = 5000
+    const baseDuration = 60 // 60 seconds base
+    const baseReward = 10
 
     return {
-      duration: Math.max(5, baseDuration - level * 5), // Faster missions at higher levels
+      duration: Math.max(30, baseDuration - level * 5), // Faster missions at higher levels
       rewards: {
         crystal: baseReward * level,
         metal: baseReward * level,
@@ -245,7 +245,6 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
                 value={
                   timeRemaining !== null ? ((stats.duration * 1000 - timeRemaining) / (stats.duration * 1000)) * 100 : 0
                 }
-                className="h-2 bg-slate-800"
               />
               <div className="flex items-center gap-2 text-sm text-slate-400">
                 <Clock className="w-4 h-4" />
@@ -292,16 +291,16 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
                 <span>Metal:</span>
                 <span className="text-slate-400">+{stats.rewards.metal}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
-                <span>Energy:</span>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-400">Energy:</span>
                 <span className="text-yellow-400">+{stats.rewards.energy}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
-                <span>Plasma:</span>
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-400">Plasma:</span>
                 <span className="text-purple-400">+{stats.rewards.plasma}</span>
               </div>
-              <div className="flex justify-between text-slate-400 col-span-2">
-                <span>Dark Matter:</span>
+              <div className="flex justify-between text-sm col-span-2">
+                <span className="text-slate-400">Dark Matter:</span>
                 <span className="text-indigo-400">+{stats.rewards.dark_matter}</span>
               </div>
             </div>
