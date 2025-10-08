@@ -23,6 +23,27 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
   const supabase = createClient()
   const router = useRouter()
 
+  const refreshSpaceshipData = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("spaceships")
+        .select("*")
+        .eq("user_id", initialSpaceship.user_id)
+        .single()
+
+      if (error) throw error
+
+      if (data) {
+        console.log("[v0] Refreshed spaceship data:", data)
+        setSpaceship(data)
+        return data
+      }
+    } catch (error) {
+      console.error("[v0] Error refreshing spaceship data:", error)
+    }
+    return null
+  }
+
   useEffect(() => {
     const fetchFreshData = async () => {
       try {
@@ -71,7 +92,7 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
   }
 
   useEffect(() => {
-    const checkMissionStatus = () => {
+    const checkMissionStatus = async () => {
       if (spaceship?.is_on_mission && spaceship?.mission_end_time) {
         const endTime = new Date(spaceship.mission_end_time).getTime()
         const now = Date.now()
@@ -81,11 +102,12 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
         setTimeRemaining(remaining)
 
-        // Check if mission is complete (end time has passed)
-        if (remaining === 0) {
-          console.log("[v0] Mission complete! Ready to claim rewards")
+        if (remaining === 0 && !isMissionComplete) {
+          console.log("[v0] Mission complete! Refreshing data from database...")
           setIsMissionComplete(true)
-        } else {
+          // Refresh spaceship data to ensure state is synced
+          await refreshSpaceshipData()
+        } else if (remaining > 0) {
           setIsMissionComplete(false)
         }
       } else {
@@ -101,7 +123,7 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
     const interval = setInterval(checkMissionStatus, 1000)
 
     return () => clearInterval(interval)
-  }, [spaceship])
+  }, [spaceship, isMissionComplete])
 
   const startMission = async () => {
     setIsLoading(true)
