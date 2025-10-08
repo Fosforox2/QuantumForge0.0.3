@@ -57,17 +57,17 @@ create table if not exists public.equipment (
   unique(user_id)
 );
 
--- Create loot_items table (unique items from loot boxes)
-create table if not exists public.loot_items (
-  id uuid primary key default gen_random_uuid(),
+-- CREATE / MIGRATE loot_items con stats (base) y bonuses (encantamientos)
+CREATE TABLE IF NOT EXISTS public.loot_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name text not null,
-  description text,
-  rarity text not null check (rarity in ('common', 'rare', 'epic', 'legendary')),
-  item_type text not null check (item_type in ('weapon', 'armor', 'accessory', 'consumable')),
-  stat_bonus_type text,
-  stat_bonus_value integer default 0,
-  image_url text,
-  created_at timestamptz default now() not null
+  description TEXT,
+  rarity TEXT NOT NULL CHECK (rarity IN ('common', 'rare', 'epic', 'legendary')),
+  item_type TEXT NOT NULL CHECK (item_type IN ('weapon', 'armor', 'accessory', 'consumable')),
+  stats JSONB DEFAULT '[]'::jsonb,    -- array de { type, value }
+  bonuses JSONB DEFAULT '[]'::jsonb,  -- array de { type, operator, value }
+  image_url TEXT,
+  created_at TIMESTAMPTZ DEFAULT now() NOT NULL
 );
 
 -- Create user_inventory table (items owned by users)
