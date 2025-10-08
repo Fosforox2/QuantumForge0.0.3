@@ -1,29 +1,3 @@
--- ==============================================================
--- QuantumForge0.0.3 — FULL DATABASE RESET + UPDATED SCHEMA
--- ==============================================================
--- Este script:
--- 1. Vacía todas las tablas (sin eliminar la base de datos).
--- 2. Recrea las tablas con el nuevo formato.
--- 3. Añade comentarios para documentación y compatibilidad futura.
--- ==============================================================
-
-
--- 🧨 1. VACIAR TODAS LAS TABLAS DEL ESQUEMA PUBLIC
-DO
-$$
-DECLARE
-    r RECORD;
-BEGIN
-    EXECUTE 'SET session_replication_role = replica';
-
-    FOR r IN (SELECT tablename FROM pg_tables WHERE schemaname = 'public') LOOP
-        EXECUTE 'TRUNCATE TABLE public.' || quote_ident(r.tablename) || ' RESTART IDENTITY CASCADE;';
-    END LOOP;
-
-    EXECUTE 'SET session_replication_role = DEFAULT';
-END
-$$;
-
 -- Create profiles table for user management
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -83,17 +57,43 @@ create table if not exists public.equipment (
   unique(user_id)
 );
 
--- CREATE / MIGRATE loot_items con stats (base) y bonuses (encantamientos)
 CREATE TABLE IF NOT EXISTS public.loot_items (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name text not null,
+  name TEXT NOT NULL,
   description TEXT,
   rarity TEXT NOT NULL CHECK (rarity IN ('common', 'rare', 'epic', 'legendary')),
   item_type TEXT NOT NULL CHECK (item_type IN ('weapon', 'armor', 'accessory', 'consumable')),
-  stats JSONB DEFAULT '[]'::jsonb,    -- array de { type, value }
-  bonuses JSONB DEFAULT '[]'::jsonb,  -- array de { type, operator, value }
+  
+  -- Estadísticas base (generadas desde stats_generator)
+  stats JSONB DEFAULT '[]'::jsonb,
+  
+  -- Bonificaciones multiplicativas o porcentuales
+  bonuses JSONB DEFAULT '[]'::jsonb,
+  
   image_url TEXT,
-  created_at TIMESTAMPTZ DEFAULT now() NOT NULL
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+
+CREATE TABLE IF NOT EXISTS public.stats_generator (
+  id SERIAL PRIMARY KEY,
+  stat_name TEXT NOT NULL,                           -- Ej: "damage", "hp", "speed", "crit_chance"
+  display_name TEXT NOT NULL,                        -- Ej: "Daño", "Vida", "Velocidad", "Probabilidad Crítica"
+  description TEXT,                                  -- Explica qué hace la estadística
+
+  applicable_to TEXT[] DEFAULT ARRAY[]::TEXT[],      -- Tipos de ítems donde puede aparecer: ['weapon', 'armor', 'accessory']
+  rarity_weights JSONB DEFAULT '{}'::JSONB,          -- Ej: {"common": 0.6, "rare": 0.25, "epic": 0.1, "legendary": 0.05}
+
+  base_min NUMERIC DEFAULT 0,                        -- Valor mínimo posible
+  base_max NUMERIC DEFAULT 0,                        -- Valor máximo posible
+  bonus_min NUMERIC DEFAULT 0,                       -- Valor mínimo posible en su versión "bonus"
+  bonus_max NUMERIC DEFAULT 0,                       -- Valor máximo posible en su versión "bonus"
+
+  is_percentage BOOLEAN DEFAULT FALSE,               -- Si la stat se mide en % (ej: probabilidad crítica)
+  can_be_bonus BOOLEAN DEFAULT TRUE,                 -- Si esta stat puede tener una versión bonus
+  enabled BOOLEAN DEFAULT TRUE,                      -- Si está activa para el generador
+
+  created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- Create user_inventory table (items owned by users)
