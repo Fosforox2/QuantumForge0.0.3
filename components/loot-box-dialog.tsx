@@ -402,22 +402,22 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                     animate={
                       isOpening
                         ? {
-                            scale: [1, 1.2, 0.8],
-                            rotate: [0, 10, -10, 0],
-                            boxShadow: [
-                              "0 0 20px rgba(168,85,247,0.5)",
-                              "0 0 60px rgba(168,85,247,0.9)",
-                              "0 0 100px rgba(168,85,247,1)",
-                            ],
-                          }
+                          scale: [1, 1.2, 0.8],
+                          rotate: [0, 10, -10, 0],
+                          boxShadow: [
+                            "0 0 20px rgba(168,85,247,0.5)",
+                            "0 0 60px rgba(168,85,247,0.9)",
+                            "0 0 100px rgba(168,85,247,1)",
+                          ],
+                        }
                         : {
-                            scale: [1, 1.05, 1],
-                            boxShadow: [
-                              "0 0 20px rgba(168,85,247,0.3)",
-                              "0 0 30px rgba(168,85,247,0.5)",
-                              "0 0 20px rgba(168,85,247,0.3)",
-                            ],
-                          }
+                          scale: [1, 1.05, 1],
+                          boxShadow: [
+                            "0 0 20px rgba(168,85,247,0.3)",
+                            "0 0 30px rgba(168,85,247,0.5)",
+                            "0 0 20px rgba(168,85,247,0.3)",
+                          ],
+                        }
                     }
                     transition={{
                       duration: isOpening ? 1.5 : 2,
@@ -625,8 +625,7 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                       </motion.div>
                     ))}
                 </motion.div>
-
-                {/* Item details */}
+                  {/* Item details */}
                 <motion.div
                   className="text-center space-y-2"
                   initial={{ opacity: 0, y: 20 }}
@@ -635,21 +634,41 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                 >
                   <h3 className="text-2xl font-bold text-cyan-400">{reward.name}</h3>
                   <p className="text-sm text-slate-400">{reward.description}</p>
-                  {reward.stat_bonus_type && (
+
+                  {/* Estadísticas base */}
+                  {reward.stats && Array.isArray(reward.stats) && reward.stats.length > 0 && (
                     <motion.div
-                      className="flex items-center justify-center gap-2 text-sm"
+                      className="flex flex-col items-center gap-1 text-sm"
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 1.3 }}
+                    >
+                      <span className="text-slate-400">Stats:</span>
+                      {reward.stats.map((stat: any, index: number) => (
+                        <span key={index} className="text-cyan-400 font-bold">
+                          +{stat.value} {stat.type}
+                        </span>
+                      ))}
+                    </motion.div>
+                  )}
+
+                  {/* Estadísticas bonus */}
+                  {reward.bonus_stats && Array.isArray(reward.bonus_stats) && reward.bonus_stats.length > 0 && (
+                    <motion.div
+                      className="flex flex-col items-center gap-1 text-sm"
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ delay: 1.4 }}
                     >
                       <span className="text-slate-400">Bonus:</span>
-                      <span className="text-cyan-400 font-bold">
-                        +{reward.stat_bonus_value} {reward.stat_bonus_type}
-                      </span>
+                      {reward.bonus_stats.map((bonus: any, index: number) => (
+                        <span key={index} className="text-purple-400 font-bold">
+                          +{bonus.value} {bonus.type}
+                        </span>
+                      ))}
                     </motion.div>
                   )}
                 </motion.div>
-
                 {/* Claim button */}
                 <motion.div
                   className="w-full"

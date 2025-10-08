@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -23,6 +23,28 @@ export function EquipmentPanel({ equipment: initialEquipment, resources: initial
   const supabase = createClient()
   const router = useRouter()
 
+  useEffect(() => {
+    const fetchFreshData = async () => {
+      try {
+        const [equipmentResult, resourcesResult] = await Promise.all([
+          supabase.from("equipment").select("*").eq("user_id", initialEquipment.user_id).single(),
+          supabase.from("resources").select("*").eq("user_id", initialEquipment.user_id).single(),
+        ])
+
+        if (equipmentResult.data) {
+          setEquipment(equipmentResult.data)
+        }
+        if (resourcesResult.data) {
+          setResources(resourcesResult.data)
+        }
+      } catch (error) {
+        console.error("[v0] Error fetching fresh equipment data:", error)
+      }
+    }
+
+    fetchFreshData()
+  }, [initialEquipment.user_id, supabase])
+
   const getUpgradeCost = (currentLevel: number, type: string) => {
     const multiplier = type === "sword" ? 1.2 : type === "armor" ? 1.5 : 1.0
     return {
@@ -33,11 +55,11 @@ export function EquipmentPanel({ equipment: initialEquipment, resources: initial
   }
 
   const getLootBoxCost = () => ({
-    crystal: 500,
-    metal: 500,
-    energy: 655,
-    plasma: 225,
-    dark_matter: 150,
+    crystal: 200,
+    metal: 200,
+    energy: 150,
+    plasma: 100,
+    dark_matter: 50,
   })
 
   const upgradeEquipment = async (type: "sword" | "armor" | "boots") => {
@@ -49,18 +71,14 @@ export function EquipmentPanel({ equipment: initialEquipment, resources: initial
 
     setIsLoading(true)
     try {
-      const { error: resourceError } = await supabase
-        .from("resources")
-        .update({
-          crystal: resources.crystal - cost.crystal,
-          metal: resources.metal - cost.metal,
-          plasma: resources.plasma - cost.plasma,
-        })
-        .eq("user_id", equipment.user_id)
-
-      if (resourceError) throw resourceError
-
       const newLevel = equipment[`${type}_level`] + 1
+      const newResources = {
+        ...resources,
+        crystal: resources.crystal - cost.crystal,
+        metal: resources.metal - cost.metal,
+        plasma: resources.plasma - cost.plasma,
+      }
+
       const updateData: any = {
         [`${type}_level`]: newLevel,
       }
@@ -74,10 +92,30 @@ export function EquipmentPanel({ equipment: initialEquipment, resources: initial
         updateData.boots_speed = 5 + newLevel * 2
       }
 
+      // Deduct resources
+      const { error: resourceError } = await supabase
+        .from("resources")
+        .update({
+          crystal: newResources.crystal,
+          metal: newResources.metal,
+          plasma: newResources.plasma,
+        })
+        .eq("user_id", equipment.user_id)
+
+      if (resourceError) throw resourceError
+
+      // Upgrade equipment
       const { error: equipError } = await supabase.from("equipment").update(updateData).eq("user_id", equipment.user_id)
 
       if (equipError) throw equipError
 
+      setResources(newResources)
+      setEquipment({
+        ...equipment,
+        ...updateData,
+      })
+
+      // Refresh page to sync with server
       router.refresh()
     } catch (error) {
       console.error("[v0] Error upgrading equipment:", error)
