@@ -229,11 +229,11 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
 
       // Weighted random selection based on rarity
       const rarityWeights: Record<string, number> = {
-        common: 50,
-        uncommon: 25,
+        common: 5,
+        uncommon: 10,
         rare: 15,
-        epic: 8,
-        legendary: 2,
+        epic: 15,
+        legendary: 55,
       }
 
       const totalWeight = Object.values(rarityWeights).reduce((a, b) => a + b, 0)
