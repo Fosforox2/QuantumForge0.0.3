@@ -1,13 +1,77 @@
 -- Seed some loot items
-insert into public.loot_items (name, description, rarity, item_type, stat_bonus_type, stat_bonus_value, image_url) values
-  ('Plasma Blade', 'A sword infused with plasma energy', 'rare', 'weapon', 'damage', 25, '/placeholder.svg?height=100&width=100'),
-  ('Quantum Shield', 'A shield that phases through attacks', 'epic', 'armor', 'hp', 150, '/placeholder.svg?height=100&width=100'),
-  ('Void Boots', 'Boots that allow faster movement through space', 'rare', 'accessory', 'speed', 15, '/placeholder.svg?height=100&width=100'),
-  ('Nano Repair Kit', 'Instantly repairs equipment', 'common', 'consumable', null, 0, '/placeholder.svg?height=100&width=100'),
-  ('Stellar Gauntlets', 'Increases critical hit chance', 'legendary', 'accessory', 'crit_chance', 20, '/placeholder.svg?height=100&width=100'),
-  ('Cosmic Armor', 'Armor forged from cosmic dust', 'epic', 'armor', 'hp', 200, '/placeholder.svg?height=100&width=100'),
-  ('Energy Amplifier', 'Boosts all damage output', 'legendary', 'accessory', 'damage', 50, '/placeholder.svg?height=100&width=100'),
-  ('Stealth Cloak', 'Increases evasion chance', 'rare', 'accessory', 'speed', 10, '/placeholder.svg?height=100&width=100');
+insert into public.loot_items (name, description, rarity, item_type, stats, bonuses, image_url) values
+  (
+    'Plasma Blade', 
+    'A sword infused with plasma energy', 
+    'rare', 
+    'weapon', 
+    '[{"type": "damage", "value": 25}]'::jsonb,
+    '[]'::jsonb,
+    '/placeholder.svg?height=100&width=100'
+  ),
+  (
+    'Quantum Shield', 
+    'A shield that phases through attacks', 
+    'epic', 
+    'armor', 
+    '[{"type": "hp", "value": 150}]'::jsonb,
+    '[]'::jsonb,
+    '/placeholder.svg?height=100&width=100'
+  ),
+  (
+    'Void Boots', 
+    'Boots that allow faster movement through space', 
+    'rare', 
+    'accessory', 
+    '[{"type": "speed", "value": 15}]'::jsonb,
+    '[]'::jsonb,
+    '/placeholder.svg?height=100&width=100'
+  ),
+  (
+    'Nano Repair Kit', 
+    'Instantly repairs equipment', 
+    'common', 
+    'consumable', 
+    '[]'::jsonb,
+    '[]'::jsonb,
+    '/placeholder.svg?height=100&width=100'
+  ),
+  (
+    'Stellar Gauntlets', 
+    'Increases critical hit chance', 
+    'legendary', 
+    'accessory', 
+    '[{"type": "crit_chance", "value": 20}]'::jsonb,
+    '[]'::jsonb,
+    '/placeholder.svg?height=100&width=100'
+  ),
+  (
+    'Cosmic Armor', 
+    'Armor forged from cosmic dust', 
+    'epic', 
+    'armor', 
+    '[{"type": "hp", "value": 200}]'::jsonb,
+    '[]'::jsonb,
+    '/placeholder.svg?height=100&width=100'
+  ),
+  (
+    'Energy Amplifier', 
+    'Boosts all damage output', 
+    'legendary', 
+    'accessory', 
+    '[{"type": "damage", "value": 50}]'::jsonb,
+    '[]'::jsonb,
+    '/placeholder.svg?height=100&width=100'
+  ),
+  (
+    'Stealth Cloak', 
+    'Increases evasion chance', 
+    'rare', 
+    'accessory', 
+    '[{"type": "speed", "value": 10}]'::jsonb,
+    '[]'::jsonb,
+    '/placeholder.svg?height=100&width=100'
+  );
 
 -- Seed some bosses
 insert into public.bosses (name, description, level, hp, damage, defense, reward_experience, reward_resources, image_url) values

@@ -33,11 +33,11 @@ export function EquipmentPanel({ equipment: initialEquipment, resources: initial
   }
 
   const getLootBoxCost = () => ({
-    crystal: 200,
-    metal: 200,
-    energy: 150,
-    plasma: 100,
-    dark_matter: 50,
+    crystal: 500,
+    metal: 500,
+    energy: 655,
+    plasma: 225,
+    dark_matter: 150,
   })
 
   const upgradeEquipment = async (type: "sword" | "armor" | "boots") => {

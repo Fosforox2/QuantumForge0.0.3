@@ -84,14 +84,14 @@ const getRarityAnimationConfig = (rarity: string) => {
       }
     case "legendary":
       return {
-        particleCount: 120,
+        particleCount: 500,
         colors: ["#eab308", "#f59e0b", "#ef4444", "#a855f7", "#06b6d4", "#ec4899"],
-        duration: 4,
-        explosionRadius: 250,
+        duration: 6,
+        explosionRadius: 650,
         hasFireworks: true,
         hasConfetti: true,
         hasScreenEffects: true,
-        glowIntensity: 1,
+        glowIntensity: 2,
       }
     default:
       return {
@@ -266,7 +266,7 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
         setTimeout(() => setShowReveal(true), 100)
       }, config.duration * 1000)
     } catch (error) {
-      console.error("[v0] Error opening loot box:", error)
+      console.error("Error opening loot box:", error)
       setIsOpening(false)
     }
   }
