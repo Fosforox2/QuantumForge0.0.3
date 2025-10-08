@@ -36,6 +36,168 @@ const Particle = ({ delay, duration, x, y }: { delay: number; duration: number; 
   />
 )
 
+const getRarityAnimationConfig = (rarity: string) => {
+  switch (rarity) {
+    case "common":
+      return {
+        particleCount: 15,
+        colors: ["#94a3b8", "#cbd5e1", "#e2e8f0"],
+        duration: 1.5,
+        explosionRadius: 100,
+        hasFireworks: false,
+        hasConfetti: false,
+        hasScreenEffects: false,
+        glowIntensity: 0.3,
+      }
+    case "uncommon":
+      return {
+        particleCount: 25,
+        colors: ["#22c55e", "#4ade80", "#86efac"],
+        duration: 2,
+        explosionRadius: 120,
+        hasFireworks: false,
+        hasConfetti: false,
+        hasScreenEffects: false,
+        glowIntensity: 0.5,
+      }
+    case "rare":
+      return {
+        particleCount: 40,
+        colors: ["#3b82f6", "#60a5fa", "#93c5fd"],
+        duration: 2.5,
+        explosionRadius: 150,
+        hasFireworks: false,
+        hasConfetti: false,
+        hasScreenEffects: false,
+        glowIntensity: 0.7,
+      }
+    case "epic":
+      return {
+        particleCount: 60,
+        colors: ["#a855f7", "#c084fc", "#e9d5ff", "#ec4899"],
+        duration: 3,
+        explosionRadius: 180,
+        hasFireworks: true,
+        hasConfetti: false,
+        hasScreenEffects: true,
+        glowIntensity: 0.9,
+      }
+    case "legendary":
+      return {
+        particleCount: 120,
+        colors: ["#eab308", "#f59e0b", "#ef4444", "#a855f7", "#06b6d4", "#ec4899"],
+        duration: 4,
+        explosionRadius: 250,
+        hasFireworks: true,
+        hasConfetti: true,
+        hasScreenEffects: true,
+        glowIntensity: 1,
+      }
+    default:
+      return {
+        particleCount: 15,
+        colors: ["#94a3b8"],
+        duration: 1.5,
+        explosionRadius: 100,
+        hasFireworks: false,
+        hasConfetti: false,
+        hasScreenEffects: false,
+        glowIntensity: 0.3,
+      }
+  }
+}
+
+const Firework = ({ delay, colors }: { delay: number; colors: string[] }) => {
+  const x = Math.random() * 400 - 200
+  const y = Math.random() * 300 - 150
+  const color = colors[Math.floor(Math.random() * colors.length)]
+
+  return (
+    <motion.div
+      className="absolute"
+      style={{ left: "50%", top: "50%", x, y }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ delay }}
+    >
+      {Array.from({ length: 12 }).map((_, i) => {
+        const angle = (i / 12) * Math.PI * 2
+        const distance = 60
+        return (
+          <motion.div
+            key={i}
+            className="absolute w-2 h-2 rounded-full"
+            style={{ backgroundColor: color }}
+            initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+            animate={{
+              x: Math.cos(angle) * distance,
+              y: Math.sin(angle) * distance,
+              opacity: 0,
+              scale: 0,
+            }}
+            transition={{
+              duration: 1,
+              ease: "easeOut",
+            }}
+          />
+        )
+      })}
+    </motion.div>
+  )
+}
+
+const Confetti = ({ delay, color }: { delay: number; color: string }) => {
+  const x = Math.random() * 600 - 300
+  const rotation = Math.random() * 360
+
+  return (
+    <motion.div
+      className="absolute w-3 h-3 rounded-sm"
+      style={{
+        backgroundColor: color,
+        left: "50%",
+        top: "-50px",
+      }}
+      initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+      animate={{
+        x,
+        y: 600,
+        rotate: rotation + 720,
+        opacity: [1, 1, 0],
+      }}
+      transition={{
+        duration: 3,
+        delay,
+        ease: "easeIn",
+      }}
+    />
+  )
+}
+
+const ShockWave = ({ delay, color, maxRadius }: { delay: number; color: string; maxRadius: number }) => (
+  <motion.div
+    className="absolute rounded-full border-4"
+    style={{
+      borderColor: color,
+      left: "50%",
+      top: "50%",
+      x: "-50%",
+      y: "-50%",
+    }}
+    initial={{ width: 0, height: 0, opacity: 0.8 }}
+    animate={{
+      width: maxRadius * 2,
+      height: maxRadius * 2,
+      opacity: 0,
+    }}
+    transition={{
+      duration: 1.5,
+      delay,
+      ease: "easeOut",
+    }}
+  />
+)
+
 export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, userId }: LootBoxDialogProps) {
   const [isOpening, setIsOpening] = useState(false)
   const [showReveal, setShowReveal] = useState(false)
@@ -68,9 +230,10 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
       // Weighted random selection based on rarity
       const rarityWeights: Record<string, number> = {
         common: 50,
-        rare: 30,
-        epic: 15,
-        legendary: 5,
+        uncommon: 25,
+        rare: 15,
+        epic: 8,
+        legendary: 2,
       }
 
       const totalWeight = Object.values(rarityWeights).reduce((a, b) => a + b, 0)
@@ -97,10 +260,11 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
 
       if (inventoryError) throw inventoryError
 
+      const config = getRarityAnimationConfig(selectedRarity)
       setTimeout(() => {
         setReward(selectedItem)
         setTimeout(() => setShowReveal(true), 100)
-      }, 2000)
+      }, config.duration * 1000)
     } catch (error) {
       console.error("[v0] Error opening loot box:", error)
       setIsOpening(false)
@@ -119,6 +283,8 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
     switch (rarity) {
       case "common":
         return "border-slate-500/30 text-slate-400"
+      case "uncommon":
+        return "border-green-500/30 text-green-400"
       case "rare":
         return "border-blue-500/30 text-blue-400"
       case "epic":
@@ -133,21 +299,25 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
   const getRarityGlow = (rarity: string) => {
     switch (rarity) {
       case "common":
-        return "shadow-[0_0_50px_rgba(148,163,184,0.5)]"
+        return "shadow-[0_0_30px_rgba(148,163,184,0.4)]"
+      case "uncommon":
+        return "shadow-[0_0_40px_rgba(34,197,94,0.6)]"
       case "rare":
         return "shadow-[0_0_50px_rgba(59,130,246,0.7)]"
       case "epic":
-        return "shadow-[0_0_50px_rgba(168,85,247,0.8)]"
+        return "shadow-[0_0_60px_rgba(168,85,247,0.8)]"
       case "legendary":
-        return "shadow-[0_0_80px_rgba(234,179,8,0.9)]"
+        return "shadow-[0_0_100px_rgba(234,179,8,0.95)]"
       default:
-        return "shadow-[0_0_50px_rgba(148,163,184,0.5)]"
+        return "shadow-[0_0_30px_rgba(148,163,184,0.4)]"
     }
   }
 
+  const animConfig = reward ? getRarityAnimationConfig(reward.rarity) : null
+
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="bg-slate-900 border-cyan-500/20 text-slate-100 max-w-md">
+      <DialogContent className="bg-slate-900 border-cyan-500/20 text-slate-100 max-w-md overflow-hidden">
         <DialogHeader>
           <DialogTitle className="text-2xl text-cyan-400 flex items-center gap-2">
             <Package className="w-6 h-6" />
@@ -158,7 +328,21 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
+        <div className="space-y-6 py-4 relative">
+          {isOpening && animConfig?.hasScreenEffects && (
+            <div className="fixed inset-0 pointer-events-none z-50">
+              {/* Multiple shock waves */}
+              {Array.from({ length: 3 }).map((_, i) => (
+                <ShockWave
+                  key={`shock-${i}`}
+                  delay={i * 0.3}
+                  color={animConfig.colors[i % animConfig.colors.length]}
+                  maxRadius={300}
+                />
+              ))}
+            </div>
+          )}
+
           <AnimatePresence mode="wait">
             {!reward ? (
               <motion.div
@@ -185,9 +369,9 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                       )
                     })}
 
-                  {/* Opening animation particles */}
                   {isOpening && (
                     <>
+                      {/* Main explosion particles */}
                       {Array.from({ length: 30 }).map((_, i) => {
                         const angle = (i / 30) * Math.PI * 2
                         const radius = Math.random() * 150 + 50
@@ -283,35 +467,99 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                 animate={{ opacity: 1 }}
                 className="flex flex-col items-center gap-4 relative"
               >
-                {/* Light rays emanating from item */}
-                {showReveal && (
+                {showReveal && animConfig && (
                   <>
-                    {Array.from({ length: 8 }).map((_, i) => {
-                      const angle = (i / 8) * 360
+                    {/* Main particle explosion */}
+                    {Array.from({ length: animConfig.particleCount }).map((_, i) => {
+                      const angle = (i / animConfig.particleCount) * Math.PI * 2
+                      const radius = Math.random() * animConfig.explosionRadius + 50
+                      const color = animConfig.colors[Math.floor(Math.random() * animConfig.colors.length)]
+                      const size = Math.random() * 4 + 2
+
+                      return (
+                        <motion.div
+                          key={`particle-${i}`}
+                          className="absolute rounded-full"
+                          style={{
+                            backgroundColor: color,
+                            width: size,
+                            height: size,
+                            left: "50%",
+                            top: "50%",
+                          }}
+                          initial={{ opacity: 1, scale: 1, x: 0, y: 0 }}
+                          animate={{
+                            opacity: 0,
+                            scale: 0,
+                            x: Math.cos(angle) * radius,
+                            y: Math.sin(angle) * radius,
+                          }}
+                          transition={{
+                            duration: animConfig.duration,
+                            ease: "easeOut",
+                            delay: Math.random() * 0.2,
+                          }}
+                        />
+                      )
+                    })}
+
+                    {/* Fireworks for epic/legendary */}
+                    {animConfig.hasFireworks &&
+                      Array.from({ length: reward.rarity === "legendary" ? 15 : 8 }).map((_, i) => (
+                        <Firework key={`firework-${i}`} delay={i * 0.15} colors={animConfig.colors} />
+                      ))}
+
+                    {/* Confetti for legendary */}
+                    {animConfig.hasConfetti &&
+                      Array.from({ length: 50 }).map((_, i) => {
+                        const color = animConfig.colors[Math.floor(Math.random() * animConfig.colors.length)]
+                        return <Confetti key={`confetti-${i}`} delay={i * 0.02} color={color} />
+                      })}
+
+                    {/* Light rays */}
+                    {Array.from({ length: reward.rarity === "legendary" ? 16 : 8 }).map((_, i) => {
+                      const angle = (i / (reward.rarity === "legendary" ? 16 : 8)) * 360
+                      const color = animConfig.colors[i % animConfig.colors.length]
                       return (
                         <motion.div
                           key={`ray-${i}`}
-                          className="absolute w-1 h-32 bg-gradient-to-t from-transparent via-cyan-400/50 to-transparent"
+                          className="absolute w-1 h-32 bg-gradient-to-t from-transparent to-transparent"
                           style={{
+                            background: `linear-gradient(to top, transparent, ${color}80, transparent)`,
                             top: "50%",
                             left: "50%",
                             transformOrigin: "center bottom",
                             transform: `translate(-50%, -100%) rotate(${angle}deg)`,
                           }}
                           initial={{ opacity: 0, scaleY: 0 }}
-                          animate={{ opacity: [0, 1, 0], scaleY: [0, 1, 0] }}
+                          animate={{
+                            opacity: [0, animConfig.glowIntensity, 0],
+                            scaleY: [0, 1, 0],
+                          }}
                           transition={{
-                            duration: 1.5,
+                            duration: 2,
                             ease: "easeOut",
+                            delay: i * 0.05,
                           }}
                         />
                       )
                     })}
+
+                    {/* Shock waves */}
+                    {animConfig.hasScreenEffects &&
+                      Array.from({ length: reward.rarity === "legendary" ? 5 : 3 }).map((_, i) => (
+                        <ShockWave
+                          key={`local-shock-${i}`}
+                          delay={i * 0.2}
+                          color={animConfig.colors[i % animConfig.colors.length]}
+                          maxRadius={200}
+                        />
+                      ))}
                   </>
                 )}
 
                 {/* Rarity badge */}
-                <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+                <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
                   <Badge variant="outline" className={`${getRarityColor(reward.rarity)} text-lg px-4 py-1`}>
                     {reward.rarity.toUpperCase()}
                   </Badge>
@@ -326,30 +574,34 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                     type: "spring",
                     stiffness: 200,
                     damping: 15,
-                    delay: 0.5,
+                    delay: 0.8,
                   }}
                 >
-                  {/* Rotating glow ring */}
-                  <motion.div
-                    className="absolute inset-0 rounded-lg border-2 border-cyan-400/30"
-                    animate={{ rotate: 360 }}
-                    transition={{
-                      duration: 3,
-                      repeat: Number.POSITIVE_INFINITY,
-                      ease: "linear",
-                    }}
-                  />
+                  {animConfig && (
+                    <motion.div
+                      className="absolute inset-0 rounded-lg border-2"
+                      style={{
+                        borderColor: animConfig.colors[0],
+                      }}
+                      animate={{ rotate: 360 }}
+                      transition={{
+                        duration: 3,
+                        repeat: Number.POSITIVE_INFINITY,
+                        ease: "linear",
+                      }}
+                    />
+                  )}
                   <motion.img
                     src={reward.image_url || "/placeholder.svg"}
                     alt={reward.name}
                     className="w-32 h-32 object-contain relative z-10"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ delay: 0.8 }}
+                    transition={{ delay: 1 }}
                   />
                   {/* Sparkle effects */}
                   {showReveal &&
-                    Array.from({ length: 6 }).map((_, i) => (
+                    Array.from({ length: reward.rarity === "legendary" ? 12 : 6 }).map((_, i) => (
                       <motion.div
                         key={`sparkle-${i}`}
                         className="absolute"
@@ -364,7 +616,7 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                         }}
                         transition={{
                           duration: 1,
-                          delay: 0.8 + i * 0.1,
+                          delay: 1 + i * 0.1,
                           repeat: Number.POSITIVE_INFINITY,
                           repeatDelay: 1,
                         }}
@@ -379,7 +631,7 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                   className="text-center space-y-2"
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 1 }}
+                  transition={{ delay: 1.2 }}
                 >
                   <h3 className="text-2xl font-bold text-cyan-400">{reward.name}</h3>
                   <p className="text-sm text-slate-400">{reward.description}</p>
@@ -388,7 +640,7 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                       className="flex items-center justify-center gap-2 text-sm"
                       initial={{ opacity: 0, scale: 0.8 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      transition={{ delay: 1.2 }}
+                      transition={{ delay: 1.4 }}
                     >
                       <span className="text-slate-400">Bonus:</span>
                       <span className="text-cyan-400 font-bold">
@@ -403,11 +655,11 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                   className="w-full"
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 1.3 }}
+                  transition={{ delay: 1.5 }}
                 >
                   <Button
                     onClick={handleClose}
-                    className="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-bold"
+                    className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold"
                   >
                     <Sparkles className="mr-2 h-5 w-5" />
                     Claim Reward
