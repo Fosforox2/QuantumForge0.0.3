@@ -69,11 +69,11 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
   // Calculate mission stats based on ship level
   const getMissionStats = (level: number) => {
-    const baseDuration = 60 // 60 seconds base
-    const baseReward = 10
+    const baseDuration = 20 // 20 seconds base
+    const baseReward = 500
 
     return {
-      duration: Math.max(30, baseDuration - level * 5), // Faster missions at higher levels
+      duration: Math.max(5, baseDuration - level * 5), // Faster missions at higher levels
       rewards: {
         crystal: baseReward * level,
         metal: baseReward * level,
@@ -102,12 +102,10 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
         setTimeRemaining(remaining)
 
-        if (remaining === 0 && !isMissionComplete) {
-          console.log("[v0] Mission complete! Refreshing data from database...")
+        if (remaining <= 0 && !isMissionComplete) {
+          console.log("[v0] Mission complete! Setting isMissionComplete to true")
           setIsMissionComplete(true)
-          // Refresh spaceship data to ensure state is synced
-          await refreshSpaceshipData()
-        } else if (remaining > 0) {
+        } else if (remaining > 0 && isMissionComplete) {
           setIsMissionComplete(false)
         }
       } else {
@@ -291,7 +289,44 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Mission Status */}
-          {spaceship?.is_on_mission && !isMissionComplete ? (
+          {isMissionComplete ? (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-sm text-green-400">
+                <Gift className="w-4 h-4" />
+                Mission complete! Rewards ready to claim
+              </div>
+              <Button
+                onClick={claimRewards}
+                disabled={isLoading}
+                className="w-full bg-green-600 hover:bg-green-500 animate-pulse"
+              >
+                <Gift className="mr-2 h-4 w-4" />
+                Claim Rewards
+              </Button>
+              <div className="grid grid-cols-2 gap-2 text-xs p-3 bg-green-500/10 rounded-lg border border-green-500/20">
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Crystal:</span>
+                  <span className="text-cyan-400">+{stats.rewards.crystal}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Metal:</span>
+                  <span className="text-slate-400">+{stats.rewards.metal}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Energy:</span>
+                  <span className="text-yellow-400">+{stats.rewards.energy}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-400">Plasma:</span>
+                  <span className="text-purple-400">+{stats.rewards.plasma}</span>
+                </div>
+                <div className="flex justify-between col-span-2">
+                  <span className="text-slate-400">Dark Matter:</span>
+                  <span className="text-indigo-400">+{stats.rewards.dark_matter}</span>
+                </div>
+              </div>
+            </div>
+          ) : spaceship?.is_on_mission ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-slate-400">Mission in progress</span>
@@ -307,21 +342,6 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
                 Collecting resources...
               </div>
             </div>
-          ) : isMissionComplete ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-sm text-green-400">
-                <Gift className="w-4 h-4" />
-                Mission complete! Rewards ready to claim
-              </div>
-              <Button
-                onClick={claimRewards}
-                disabled={isLoading}
-                className="w-full bg-green-600 hover:bg-green-500 animate-pulse"
-              >
-                <Gift className="mr-2 h-4 w-4" />
-                Claim Rewards
-              </Button>
-            </div>
           ) : (
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm text-green-400">
@@ -336,31 +356,33 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
           )}
 
           {/* Mission Rewards */}
-          <div className="space-y-2">
-            <h4 className="text-sm font-medium text-slate-300">Mission Rewards</h4>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="flex justify-between text-slate-400">
-                <span>Crystal:</span>
-                <span className="text-cyan-400">+{stats.rewards.crystal}</span>
-              </div>
-              <div className="flex justify-between text-slate-400">
-                <span>Metal:</span>
-                <span className="text-slate-400">+{stats.rewards.metal}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-400">Energy:</span>
-                <span className="text-yellow-400">+{stats.rewards.energy}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-slate-400">Plasma:</span>
-                <span className="text-purple-400">+{stats.rewards.plasma}</span>
-              </div>
-              <div className="flex justify-between text-sm col-span-2">
-                <span className="text-slate-400">Dark Matter:</span>
-                <span className="text-indigo-400">+{stats.rewards.dark_matter}</span>
+          {!isMissionComplete && (
+            <div className="space-y-2">
+              <h4 className="text-sm font-medium text-slate-300">Mission Rewards</h4>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="flex justify-between text-slate-400">
+                  <span>Crystal:</span>
+                  <span className="text-cyan-400">+{stats.rewards.crystal}</span>
+                </div>
+                <div className="flex justify-between text-slate-400">
+                  <span>Metal:</span>
+                  <span className="text-slate-400">+{stats.rewards.metal}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">Energy:</span>
+                  <span className="text-yellow-400">+{stats.rewards.energy}</span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-slate-400">Plasma:</span>
+                  <span className="text-purple-400">+{stats.rewards.plasma}</span>
+                </div>
+                <div className="flex justify-between text-sm col-span-2">
+                  <span className="text-slate-400">Dark Matter:</span>
+                  <span className="text-indigo-400">+{stats.rewards.dark_matter}</span>
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </CardContent>
       </Card>
 
