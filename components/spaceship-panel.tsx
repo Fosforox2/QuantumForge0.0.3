@@ -24,7 +24,7 @@ export function SpaceshipPanel({ spaceship: initialSpaceship, resources: initial
 
   // Calculate mission stats based on ship level
   const getMissionStats = (level: number) => {
-    const baseDuration = 60 // 60 seconds base
+    const baseDuration = 10 // 60 seconds base
     const baseReward = 10
 
     return {
