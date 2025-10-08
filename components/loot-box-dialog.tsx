@@ -223,8 +223,12 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
       if (resourceError) throw resourceError
 
       // Get random loot item
-      const { data: lootItems, error: lootError } = await supabase.from("loot_items").select("*")
+      const { data: lootItems, error: lootError } = await supabase
+        .from("loot_items")
+        .select("*")
 
+      if (lootError) throw lootError
+      if (!lootItems || lootItems.length === 0) throw new Error("No loot items available")
       if (lootError) throw lootError
 
       // Weighted random selection based on rarity
@@ -249,7 +253,11 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
       }
 
       const itemsOfRarity = lootItems.filter((item) => item.rarity === selectedRarity)
+      if (itemsOfRarity.length === 0) throw new Error(`No items of rarity ${selectedRarity}`)
       const selectedItem = itemsOfRarity[Math.floor(Math.random() * itemsOfRarity.length)]
+    if (!selectedItem?.id) throw new Error("Selected item has no ID")
+
+
 
       // Add to user inventory
       const { error: inventoryError } = await supabase.from("user_inventory").insert({
@@ -625,7 +633,7 @@ export function LootBoxDialog({ open, onOpenChange, resources, lootBoxCost, user
                       </motion.div>
                     ))}
                 </motion.div>
-                  {/* Item details */}
+                {/* Item details */}
                 <motion.div
                   className="text-center space-y-2"
                   initial={{ opacity: 0, y: 20 }}
